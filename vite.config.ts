@@ -30,7 +30,7 @@ export default defineConfig(() => {
           background_color: '#050608',
           display: 'standalone',
           orientation: 'any',
-          start_url: '/',
+          start_url: '/?mode=app',
           scope: '/',
           icons: [
             {

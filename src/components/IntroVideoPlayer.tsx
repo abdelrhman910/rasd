@@ -182,11 +182,11 @@ export const IntroVideoPlayer: React.FC<IntroVideoPlayerProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className={onStartAudit ? 'grid grid-cols-2 gap-2.5' : 'flex'}>
             <button
               type="button"
               onClick={togglePlay}
-              className="min-h-[48px] rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center justify-center gap-2"
+              className="w-full min-h-[48px] rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center justify-center gap-2"
             >
               {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
               <span>
@@ -199,16 +199,18 @@ export const IntroVideoPlayer: React.FC<IntroVideoPlayerProps> = ({
                   : 'تشغيل'}
               </span>
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                setExpanded(false);
-                onStartAudit?.();
-              }}
-              className="min-h-[48px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold"
-            >
-              {lang === 'en' ? 'Request Audit' : 'اطلب دراسة'}
-            </button>
+            {onStartAudit && (
+              <button
+                type="button"
+                onClick={() => {
+                  setExpanded(false);
+                  onStartAudit();
+                }}
+                className="min-h-[48px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold"
+              >
+                {lang === 'en' ? 'Request Audit' : 'اطلب دراسة'}
+              </button>
+            )}
           </div>
         </div>
       )}
