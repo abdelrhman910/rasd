@@ -1,0 +1,322 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public-safe user profile and Rasd workspace preferences stored at users/{userId}.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the account owner."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "User display name shown inside the app."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Profile avatar URL or empty string."
+        },
+        "company": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Organization or company name."
+        },
+        "sector": {
+          "type": "string",
+          "enum": ["telecom", "realestate", "urban", "other"],
+          "description": "Primary industry sector."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "admin"],
+          "description": "Access role; client creation strictly restricted to user."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when account was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest profile update."
+        }
+      },
+      "required": ["uid", "displayName", "photoURL", "company", "sector", "role", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Strictly isolated PII contact record stored at users/{userId}/private/info.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Verified account email address."
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Optional contact phone number."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": ["uid", "email", "phone", "updatedAt"]
+    },
+    "SavedProject": {
+      "title": "SavedProject",
+      "description": "User bookmark for a completed Rasd deployment under users/{userId}/saved_projects/{projectId}.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "projectId": {
+          "type": "string",
+          "enum": ["nac", "zayed", "alamein"],
+          "description": "Identifier of the bookmarked deployment."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Optional personal note about this corridor."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when bookmarked."
+        }
+      },
+      "required": ["userId", "projectId", "note", "createdAt"]
+    },
+    "ChatHistoryMessage": {
+      "title": "ChatHistoryMessage",
+      "description": "Cloud-synced Ask Rasd conversation message under users/{userId}/chat_messages/{messageId}.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "model"],
+          "description": "Message author role."
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "description": "Message text content."
+        },
+        "lang": {
+          "type": "string",
+          "enum": ["en", "ar"],
+          "description": "Active UI language at message time."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of message."
+        }
+      },
+      "required": ["userId", "role", "text", "lang", "createdAt"]
+    },
+    "AuditRequest": {
+      "title": "AuditRequest",
+      "description": "Satellite audit inquiry submitted by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Submitting user UID."
+        },
+        "referenceCode": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 20,
+          "pattern": "^RSD-[0-9A-Z\\-]+$",
+          "description": "Client-visible tracking code."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Requester full name."
+        },
+        "workEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Requester work email."
+        },
+        "company": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Requester company name."
+        },
+        "industry": {
+          "type": "string",
+          "enum": ["telecom", "realestate", "urban"],
+          "description": "Industry vertical."
+        },
+        "targetLocation": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Target corridor or city in Egypt."
+        },
+        "projectScope": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Requested audit details."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["submitted", "reviewing", "completed"],
+          "description": "Workflow review status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "referenceCode",
+        "fullName",
+        "workEmail",
+        "company",
+        "industry",
+        "targetLocation",
+        "projectScope",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ForecastBookmark": {
+      "title": "ForecastBookmark",
+      "description": "Saved Growth Forecast snapshot (year, scenario, tab, note) for an authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "year": {
+          "type": "number",
+          "description": "Selected year between 2018 and 2030."
+        },
+        "scenario": {
+          "type": "string",
+          "enum": ["low", "base", "high"],
+          "description": "Growth scenario identifier."
+        },
+        "tab": {
+          "type": "string",
+          "enum": ["map", "compare", "trends", "accuracy"],
+          "description": "Dashboard tab view."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Short bookmark title."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Optional analyst note."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["ownerId", "year", "scenario", "tab", "title", "note", "createdAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted read-only server-provisioned admin marker document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": ["uid"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile and workspace sector preferences."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Isolated user PII contact info (docId: info)."
+    },
+    "/users/{userId}/saved_projects/{projectId}": {
+      "schema": { "$ref": "#/entities/SavedProject" },
+      "description": "User bookmarked deployments."
+    },
+    "/users/{userId}/chat_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatHistoryMessage" },
+      "description": "Cloud-synced Ask Rasd messages."
+    },
+    "/audit_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/AuditRequest" },
+      "description": "Satellite audit inquiries created by signed-in users."
+    },
+    "/forecast_bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/ForecastBookmark" },
+      "description": "Saved Growth Forecast snapshots."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted admin lookup collection (immutable via client SDK)."
+    }
+  }
+}

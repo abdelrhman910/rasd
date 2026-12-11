@@ -1,0 +1,6 @@
+{
+  "name": "Rasd رصد — Urban Growth & Network Planning",
+  "description": "Mobile app design and interactive prototype for Rasd (رصد): satellite change detection and urban growth analytics for predictive telecom tower planning and early real estate corridor discovery.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

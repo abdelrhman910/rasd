@@ -1,0 +1,302 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'a01154895220@gmail.com'
+      );
+    }
+
+    // Entity Validation Blueprints (Synchronized with firebase-blueprint.json)
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'photoURL', 'company', 'sector', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'photoURL', 'company', 'sector', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.photoURL is string && data.photoURL.size() <= 500
+        && data.company is string && data.company.size() <= 120
+        && data.sector is string && data.sector in ['telecom', 'realestate', 'urban', 'other']
+        && data.role is string && data.role in ['user', 'admin']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'phone', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'phone', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.email is string && data.email.size() <= 160
+        && data.phone is string && data.phone.size() <= 40
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedProject(data, userId, projectId) {
+      return data.keys().hasAll(['userId', 'projectId', 'note', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'projectId', 'note', 'createdAt'])
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.projectId is string && data.projectId == projectId && data.projectId in ['nac', 'zayed', 'alamein']
+        && data.note is string && data.note.size() <= 240
+        && data.createdAt is timestamp;
+    }
+
+    function isValidChatMessage(data, userId) {
+      return data.keys().hasAll(['userId', 'role', 'text', 'lang', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'role', 'text', 'lang', 'createdAt'])
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.role is string && data.role in ['user', 'model']
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 4000
+        && data.lang is string && data.lang in ['en', 'ar']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAuditRequest(data) {
+      return data.keys().hasAll([
+          'ownerId', 'referenceCode', 'fullName', 'workEmail', 'company',
+          'industry', 'targetLocation', 'projectScope', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'referenceCode', 'fullName', 'workEmail', 'company',
+          'industry', 'targetLocation', 'projectScope', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.referenceCode is string && data.referenceCode.size() >= 5 && data.referenceCode.size() <= 20
+        && data.referenceCode.matches('^RSD-[0-9A-Z\\-]+$')
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100
+        && data.workEmail is string && data.workEmail.size() >= 3 && data.workEmail.size() <= 160
+        && data.company is string && data.company.size() >= 1 && data.company.size() <= 120
+        && data.industry is string && data.industry in ['telecom', 'realestate', 'urban']
+        && data.targetLocation is string && data.targetLocation.size() <= 160
+        && data.projectScope is string && data.projectScope.size() <= 1000
+        && data.status is string && data.status in ['submitted', 'reviewing', 'completed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidForecastBookmark(data) {
+      return data.keys().hasAll(['ownerId', 'year', 'scenario', 'tab', 'title', 'note', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'year', 'scenario', 'tab', 'title', 'note', 'createdAt'])
+        && isValidId(data.ownerId)
+        && data.year is int && data.year >= 2018 && data.year <= 2030
+        && data.scenario is string && data.scenario in ['low', 'base', 'high']
+        && data.tab is string && data.tab in ['map', 'compare', 'trends', 'accuracy']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.note is string && data.note.size() <= 240
+        && data.createdAt is timestamp;
+    }
+
+    function hasParentUser(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId))
+        && get(/databases/$(database)/documents/users/$(userId)).data.uid == userId;
+    }
+
+    // Trusted Admin Markers (read-only by owner/admin; no client writes)
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    // User Profiles
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().role == 'user'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'company', 'sector', 'role', 'updatedAt'])) ||
+          (isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'company', 'sector', 'updatedAt']))
+        );
+
+      allow delete: if false;
+
+      // Isolated Private PII Subcollection
+      match /private/{docId} {
+        allow get: if isSignedIn() && isValidId(userId) && docId == 'info' && (isOwner(userId) || isAdmin());
+        allow list: if false;
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && docId == 'info'
+          && isOwner(userId)
+          && isValidUserPrivateInfo(incoming(), userId)
+          && incoming().updatedAt == request.time
+          && hasParentUser(userId);
+
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && docId == 'info'
+          && isValidUserPrivateInfo(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && hasParentUser(userId)
+          && (
+            (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phone', 'updatedAt'])) ||
+            (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phone', 'updatedAt']))
+          );
+
+        allow delete: if false;
+      }
+
+      // Saved / Bookmarked Projects
+      match /saved_projects/{projectId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(projectId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && (isOwner(userId) || isAdmin()) && existing().userId == userId;
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(projectId)
+          && isOwner(userId)
+          && isValidSavedProject(incoming(), userId, projectId)
+          && incoming().createdAt == request.time
+          && hasParentUser(userId);
+
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(projectId)
+          && isOwner(userId)
+          && isValidSavedProject(incoming(), userId, projectId)
+          && incoming().userId == existing().userId
+          && incoming().projectId == existing().projectId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['note'])
+          && hasParentUser(userId);
+
+        allow delete: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(projectId)
+          && (isOwner(userId) || isAdmin());
+      }
+
+      // Cloud-Synced Ask Rasd Messages
+      match /chat_messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(messageId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && (isOwner(userId) || isAdmin()) && existing().userId == userId;
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(messageId)
+          && isOwner(userId)
+          && isValidChatMessage(incoming(), userId)
+          && incoming().createdAt == request.time
+          && hasParentUser(userId);
+
+        allow update: if false;
+
+        allow delete: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(messageId)
+          && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    // Satellite Audit Requests
+    match /audit_requests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedUser()
+        && isValidId(requestId)
+        && isValidAuditRequest(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().status == 'submitted'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(requestId)
+        && isValidAuditRequest(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().referenceCode == existing().referenceCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+          (existing().ownerId == request.auth.uid
+            && existing().status == 'submitted'
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly(['targetLocation', 'projectScope', 'updatedAt']))
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(requestId)
+        && (isAdmin() || (existing().ownerId == request.auth.uid && existing().status == 'submitted'));
+    }
+
+    // Saved Growth Forecast Bookmarks
+    match /forecast_bookmarks/{bookmarkId} {
+      allow get: if isSignedIn() && isValidId(bookmarkId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedUser()
+        && isValidId(bookmarkId)
+        && isValidForecastBookmark(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(bookmarkId)
+        && isValidForecastBookmark(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['year', 'scenario', 'tab', 'title', 'note'])) ||
+          (existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'note']))
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(bookmarkId)
+        && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+  }
+}
