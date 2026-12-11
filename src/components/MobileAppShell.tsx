@@ -43,6 +43,7 @@ import {
 import { IntroVideoPlayer } from './IntroVideoPlayer';
 import { GrowthForecastScreen } from './GrowthForecastScreen';
 import { AccountPanel } from './AccountPanel';
+import { PWAInstallButton } from './PWAInstallButton';
 import { useFirebase } from '../contexts/FirebaseContext';
 import {
   clearChatHistoryDb,
@@ -514,71 +515,116 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
           : 'h-[var(--vv-height,100dvh)] w-full overflow-hidden'
       }`}
     >
-      {/* Compact Sticky Top App Bar (52px) */}
-      <header className="sticky top-0 z-30 h-[52px] shrink-0 px-4 flex items-center justify-between bg-white/95 dark:bg-[#080a10]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-white/[0.08]">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <button
-            type="button"
-            onClick={() => onSetMenuOpen(!menuOpen)}
-            className="min-w-[44px] min-h-[44px] -ms-2 flex items-center justify-center rounded-xl text-slate-800 dark:text-white hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-colors"
-            aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            aria-expanded={menuOpen}
-          >
-            {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
+      {/* Compact Sticky Top App Bar */}
+      <header className="sticky top-0 z-30 h-[56px] shrink-0 bg-white/95 dark:bg-[#080a10]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-white/[0.08]">
+        <div className="w-full max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4 lg:gap-8">
+          <div className="flex items-center gap-1.5 min-w-0 shrink-0">
+            <button
+              type="button"
+              onClick={() => onSetMenuOpen(!menuOpen)}
+              className="lg:hidden min-w-[44px] min-h-[44px] -ms-2 flex items-center justify-center rounded-xl text-slate-800 dark:text-white hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-colors"
+              aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={menuOpen}
+            >
+              {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
 
-          <button
-            type="button"
-            onClick={() => handleSelectSection('home')}
-            className="flex items-center min-w-0 text-start"
-          >
-            <RasdBrand size="sm" />
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={() => handleSelectSection('home')}
+              className="flex items-center min-w-0 text-start whitespace-nowrap shrink-0"
+            >
+              <RasdBrand size="sm" />
+            </button>
+          </div>
 
-        {/* Header Actions: Account/Sign In + 1-Tap Language Switch */}
-        <div className="flex items-center gap-1 shrink-0">
-          <button
-            type="button"
-            onClick={() => handleSelectSection('account')}
-            className={`min-h-[36px] px-2.5 flex items-center gap-1.5 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap ${
-              activeSection === 'account'
-                ? 'bg-blue-600 text-white'
-                : 'bg-slate-100 dark:bg-white/[0.07] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-white/[0.12]'
-            }`}
-            aria-label={lang === 'en' ? 'Account & Sign In' : 'الحساب وتسجيل الدخول'}
+          {/* Desktop Inline Navigation Links */}
+          <nav
+            aria-label="Desktop Navigation"
+            className="hidden lg:flex items-center gap-6 text-sm font-medium"
           >
-            {user ? (
-              <>
-                {user.photoURL ? (
-                  <img
-                    src={user.photoURL}
-                    alt=""
-                    referrerPolicy="no-referrer"
-                    className="w-4 h-4 rounded-full object-cover"
-                  />
-                ) : (
-                  <UserIcon className="w-3.5 h-3.5" />
-                )}
-                <span className="max-w-[74px] truncate">
-                  {profile?.displayName?.split(' ')[0] || user.displayName?.split(' ')[0] || (lang === 'en' ? 'Account' : 'حسابي')}
-                </span>
-              </>
-            ) : (
-              <>
-                <LogIn className="w-3.5 h-3.5 text-blue-500" />
-                <span>{lang === 'en' ? 'Sign In' : 'دخول'}</span>
-              </>
-            )}
-          </button>
+            {(
+              [
+                { id: 'home', en: 'Home', ar: 'الرئيسية' },
+                { id: 'projects', en: 'Projects', ar: 'المشاريع' },
+                { id: 'about', en: 'About Us', ar: 'من نحن' },
+                { id: 'forecast', en: 'Growth Forecast', ar: 'توقعات النمو' },
+                { id: 'ask', en: 'Ask Rasd', ar: 'اسأل رصد' },
+              ] as const
+            ).map((navItem) => {
+              const isActive = activeSection === navItem.id;
+              return (
+                <button
+                  key={navItem.id}
+                  type="button"
+                  onClick={() => handleSelectSection(navItem.id)}
+                  className={`whitespace-nowrap shrink-0 py-1 transition-colors ${
+                    isActive
+                      ? 'text-blue-600 dark:text-blue-400 font-semibold underline underline-offset-8 decoration-2'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  {lang === 'en' ? navItem.en : navItem.ar}
+                </button>
+              );
+            })}
+          </nav>
 
-          <button
-            type="button"
-            onClick={onToggleLang}
-            className="min-w-[40px] min-h-[40px] px-2 flex items-center justify-center rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors whitespace-nowrap"
-          >
-            {lang === 'en' ? 'العربية' : 'EN'}
-          </button>
+          {/* Header Actions: PWA Install + Theme (Desktop) + Account/Sign In + Language */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <PWAInstallButton lang={lang} variant="compact" />
+
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+              className="hidden lg:flex min-w-[36px] min-h-[36px] items-center justify-center rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors"
+            >
+              {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleSelectSection('account')}
+              className={`min-h-[36px] px-2.5 flex items-center gap-1.5 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                activeSection === 'account'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-slate-100 dark:bg-white/[0.07] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-white/[0.12]'
+              }`}
+              aria-label={lang === 'en' ? 'Account & Sign In' : 'الحساب وتسجيل الدخول'}
+            >
+              {user ? (
+                <>
+                  {user.photoURL ? (
+                    <img
+                      src={user.photoURL}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      className="w-4 h-4 rounded-full object-cover"
+                    />
+                  ) : (
+                    <UserIcon className="w-3.5 h-3.5" />
+                  )}
+                  <span className="max-w-[84px] truncate">
+                    {profile?.displayName?.split(' ')[0] || user.displayName?.split(' ')[0] || (lang === 'en' ? 'Account' : 'حسابي')}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <LogIn className="w-3.5 h-3.5 text-blue-500" />
+                  <span>{lang === 'en' ? 'Sign In' : 'دخول'}</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleLang}
+              className="min-w-[40px] min-h-[36px] px-2 flex items-center justify-center rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors whitespace-nowrap shrink-0"
+            >
+              {lang === 'en' ? 'العربية' : 'EN'}
+            </button>
+          </div>
         </div>
       </header>
 
@@ -675,36 +721,40 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
               </nav>
             </div>
 
-            {/* Bottom Controls inside Menu: Theme & Language */}
-            <div className="pt-4 border-t border-slate-200 dark:border-white/[0.08] grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={onToggleTheme}
-                className="min-h-[44px] px-3 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 hover:bg-slate-50 dark:hover:bg-white/[0.05]"
-              >
-                {theme === 'dark' ? (
-                  <Sun className="w-4 h-4" />
-                ) : (
-                  <Moon className="w-4 h-4" />
-                )}
-                <span>
-                  {theme === 'dark'
-                    ? lang === 'en'
-                      ? 'Light'
-                      : 'نهاري'
-                    : lang === 'en'
-                    ? 'Dark'
-                    : 'ليلي'}
-                </span>
-              </button>
+            {/* Bottom Controls inside Menu: PWA Install + Theme & Language */}
+            <div className="pt-4 border-t border-slate-200 dark:border-white/[0.08] space-y-2.5">
+              <PWAInstallButton lang={lang} variant="drawer" />
 
-              <button
-                type="button"
-                onClick={onToggleLang}
-                className="min-h-[44px] px-3 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-center hover:bg-slate-50 dark:hover:bg-white/[0.05]"
-              >
-                {lang === 'en' ? 'العربية' : 'English'}
-              </button>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={onToggleTheme}
+                  className="min-h-[44px] px-3 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 hover:bg-slate-50 dark:hover:bg-white/[0.05]"
+                >
+                  {theme === 'dark' ? (
+                    <Sun className="w-4 h-4" />
+                  ) : (
+                    <Moon className="w-4 h-4" />
+                  )}
+                  <span>
+                    {theme === 'dark'
+                      ? lang === 'en'
+                        ? 'Light'
+                        : 'نهاري'
+                      : lang === 'en'
+                      ? 'Dark'
+                      : 'ليلي'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onToggleLang}
+                  className="min-h-[44px] px-3 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-center hover:bg-slate-50 dark:hover:bg-white/[0.05]"
+                >
+                  {lang === 'en' ? 'العربية' : 'English'}
+                </button>
+              </div>
             </div>
           </aside>
         </div>
@@ -718,128 +768,145 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
             : 'overflow-y-auto no-scrollbar pb-6'
         }`}
       >
-        {/* HOME: SIMPLE INTRO VIDEO + MINIMAL ENTRY CARDS */}
+        {/* HOME: INTRO VIDEO + RESPONSIVE ENTRY WORKSPACE */}
         {activeSection === 'home' && (
-          <div className="px-4 py-4 space-y-5">
-            {/* Immediate Introduction Video for New Customers */}
-            <IntroVideoPlayer
-              lang={lang}
-              embedded={embedded}
-              onStartAudit={() => handleSelectSection('contact')}
-            />
+          <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 lg:py-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start">
+              {/* Intro Video */}
+              <div className="lg:col-span-7">
+                <IntroVideoPlayer
+                  lang={lang}
+                  embedded={embedded}
+                  onStartAudit={() => handleSelectSection('contact')}
+                />
+              </div>
 
-            {/* Short, Clean Greeting (Zero Clutter) */}
-            <section className="space-y-1 px-0.5">
-              <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white text-balance">
-                {getText(WEBSITE_COPY.home.headline, lang)}
-              </h1>
-              <p className="text-xs text-slate-600 dark:text-slate-400">
-                {getText(WEBSITE_COPY.home.subline, lang)}
-              </p>
-            </section>
-
-            {/* Two Clean Sector Entry Cards */}
-            <section className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => openAboutWithFocus('telecom')}
-                className="p-3.5 rounded-2xl bg-white dark:bg-[#0c1018] border border-slate-200 dark:border-white/[0.08] hover:border-blue-500/60 text-start space-y-2.5 transition-colors active:scale-[0.99]"
-              >
-                <span className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-                  <Radio className="w-4 h-4" />
-                </span>
-                <div>
-                  <p className="text-sm font-bold text-slate-900 dark:text-white">
-                    {getText(WEBSITE_COPY.home.telecomTileTitle, lang)}
+              {/* Greeting + Action Tiles */}
+              <div className="lg:col-span-5 space-y-4">
+                <section className="space-y-1.5 px-0.5">
+                  <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white text-balance">
+                    {getText(WEBSITE_COPY.home.headline, lang)}
+                  </h1>
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                    {getText(WEBSITE_COPY.home.subline, lang)}
                   </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    {getText(WEBSITE_COPY.home.telecomTileHint, lang)}
-                  </p>
-                </div>
-              </button>
+                </section>
 
-              <button
-                type="button"
-                onClick={() => openAboutWithFocus('realestate')}
-                className="p-3.5 rounded-2xl bg-white dark:bg-[#0c1018] border border-slate-200 dark:border-white/[0.08] hover:border-blue-500/60 text-start space-y-2.5 transition-colors active:scale-[0.99]"
-              >
-                <span className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-                  <Building2 className="w-4 h-4" />
-                </span>
-                <div>
-                  <p className="text-sm font-bold text-slate-900 dark:text-white">
-                    {getText(WEBSITE_COPY.home.realEstateTileTitle, lang)}
-                  </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    {getText(WEBSITE_COPY.home.realEstateTileHint, lang)}
-                  </p>
-                </div>
-              </button>
-            </section>
-
-            {/* Primary CTA + Quick Projects Link */}
-            <section className="space-y-2">
-              <button
-                type="button"
-                onClick={() => handleSelectSection('contact')}
-                className="w-full min-h-[48px] rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-all"
-              >
-                <span>{getText(WEBSITE_COPY.home.primaryCta, lang)}</span>
-                <ArrowRight className={`w-4 h-4 ${isRtl ? 'rotate-180' : ''}`} />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleSelectSection('forecast')}
-                className="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#0c1018] border border-slate-200 dark:border-white/[0.08] hover:border-teal-500/60 flex items-center justify-between gap-2 text-start transition-colors"
-              >
-                <span className="flex items-center gap-2.5 min-w-0">
-                  <span className="w-8 h-8 rounded-lg bg-teal-500/15 text-teal-600 dark:text-teal-300 flex items-center justify-center shrink-0">
-                    <TrendingUp className="w-4 h-4" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-xs font-bold text-slate-900 dark:text-white">
-                      {lang === 'en' ? 'Growth Forecast' : 'توقعات النمو'}
+                {/* Two Clean Sector Entry Cards */}
+                <section className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => openAboutWithFocus('telecom')}
+                    className="p-3.5 rounded-2xl bg-white dark:bg-[#0c1018] border border-slate-200 dark:border-white/[0.08] hover:border-blue-500/60 text-start space-y-2.5 transition-colors active:scale-[0.99]"
+                  >
+                    <span className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                      <Radio className="w-4 h-4" />
                     </span>
-                    <span className="block text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                      {lang === 'en'
-                        ? 'Interactive 2018-2030 map & trends (DEMO)'
-                        : 'خريطة واتجاهات 2018-2030 التفاعلية (تجريبي)'}
-                    </span>
-                  </span>
-                </span>
-                <ArrowRight className={`w-3.5 h-3.5 text-teal-500 shrink-0 ${isRtl ? 'rotate-180' : ''}`} />
-              </button>
+                    <div>
+                      <p className="text-sm font-bold text-slate-900 dark:text-white">
+                        {getText(WEBSITE_COPY.home.telecomTileTitle, lang)}
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        {getText(WEBSITE_COPY.home.telecomTileHint, lang)}
+                      </p>
+                    </div>
+                  </button>
 
-              <button
-                type="button"
-                onClick={() => handleSelectSection('projects')}
-                className="w-full min-h-[44px] px-3 rounded-xl flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.04] transition-colors"
-              >
-                <span>{getText(WEBSITE_COPY.home.secondaryCta, lang)}</span>
-                <ArrowRight className={`w-3.5 h-3.5 ${isRtl ? 'rotate-180' : ''}`} />
-              </button>
-            </section>
+                  <button
+                    type="button"
+                    onClick={() => openAboutWithFocus('realestate')}
+                    className="p-3.5 rounded-2xl bg-white dark:bg-[#0c1018] border border-slate-200 dark:border-white/[0.08] hover:border-blue-500/60 text-start space-y-2.5 transition-colors active:scale-[0.99]"
+                  >
+                    <span className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                      <Building2 className="w-4 h-4" />
+                    </span>
+                    <div>
+                      <p className="text-sm font-bold text-slate-900 dark:text-white">
+                        {getText(WEBSITE_COPY.home.realEstateTileTitle, lang)}
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        {getText(WEBSITE_COPY.home.realEstateTileHint, lang)}
+                      </p>
+                    </div>
+                  </button>
+                </section>
+
+                {/* Primary CTA + Quick Links */}
+                <section className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => handleSelectSection('contact')}
+                    className="w-full min-h-[48px] rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-all"
+                  >
+                    <span>{getText(WEBSITE_COPY.home.primaryCta, lang)}</span>
+                    <ArrowRight className={`w-4 h-4 ${isRtl ? 'rotate-180' : ''}`} />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleSelectSection('forecast')}
+                    className="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#0c1018] border border-slate-200 dark:border-white/[0.08] hover:border-teal-500/60 flex items-center justify-between gap-2 text-start transition-colors"
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <span className="w-8 h-8 rounded-lg bg-teal-500/15 text-teal-600 dark:text-teal-300 flex items-center justify-center shrink-0">
+                        <TrendingUp className="w-4 h-4" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-xs font-bold text-slate-900 dark:text-white">
+                          {lang === 'en' ? 'Growth Forecast' : 'توقعات النمو'}
+                        </span>
+                        <span className="block text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                          {lang === 'en'
+                            ? 'Interactive 2018-2030 map & trends (DEMO)'
+                            : 'خريطة واتجاهات 2018-2030 التفاعلية (تجريبي)'}
+                        </span>
+                      </span>
+                    </span>
+                    <ArrowRight className={`w-3.5 h-3.5 text-teal-500 shrink-0 ${isRtl ? 'rotate-180' : ''}`} />
+                  </button>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleSelectSection('projects')}
+                      className="w-full min-h-[44px] px-3 rounded-xl flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.04] transition-colors"
+                    >
+                      <span className="truncate">{getText(WEBSITE_COPY.home.secondaryCta, lang)}</span>
+                      <ArrowRight className={`w-3.5 h-3.5 shrink-0 ${isRtl ? 'rotate-180' : ''}`} />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleSelectSection('help')}
+                      className="w-full min-h-[44px] px-3 rounded-xl flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.04] transition-colors"
+                    >
+                      <span className="truncate">{lang === 'en' ? 'Help & FAQ' : 'المساعدة والأسئلة'}</span>
+                      <HelpCircle className="w-3.5 h-3.5 shrink-0" />
+                    </button>
+                  </div>
+                </section>
+              </div>
+            </div>
           </div>
         )}
 
         {/* ABOUT US: DETAILED WEBSITE OVERVIEW & DUAL VERTICALS */}
         {activeSection === 'about' && (
-          <div className="px-4 py-5 space-y-5">
-            <section className="space-y-2.5">
+          <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 lg:py-8 space-y-5">
+            <section className="space-y-2.5 max-w-3xl">
               <p className="text-xs font-semibold text-blue-600 dark:text-blue-400">
                 {getText(WEBSITE_COPY.kicker, lang)}
               </p>
-              <h1 className="text-2xl font-bold leading-tight text-slate-900 dark:text-white text-balance">
+              <h1 className="text-2xl sm:text-3xl font-bold leading-tight text-slate-900 dark:text-white text-balance">
                 {getText(WEBSITE_COPY.aboutTitle, lang)}
               </h1>
-              <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+              <p className="text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                 {getText(WEBSITE_COPY.aboutSubtitle, lang)}
               </p>
             </section>
 
             {/* Interactive Sector Filter */}
-            <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-[#10141e] border border-slate-200 dark:border-white/[0.06]">
+            <div className="max-w-md grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-[#10141e] border border-slate-200 dark:border-white/[0.06]">
               {(
                 [
                   { id: 'all', en: 'All', ar: 'الكل' },
@@ -861,6 +928,8 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
                 </button>
               ))}
             </div>
+
+            <div className={`grid grid-cols-1 gap-4 lg:gap-6 ${aboutFocus === 'all' ? 'md:grid-cols-2' : 'max-w-2xl'}`}>
 
             {(aboutFocus === 'all' || aboutFocus === 'telecom') && (
               <article className="p-4 rounded-2xl bg-white dark:bg-[#0c1018] border border-slate-200 dark:border-white/[0.08] space-y-3.5">
@@ -942,10 +1011,12 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
               </article>
             )}
 
+            </div>
+
             <button
               type="button"
               onClick={() => handleSelectSection('contact')}
-              className="w-full min-h-[48px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors"
+              className="w-full sm:w-auto sm:min-w-[260px] px-6 min-h-[48px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors"
             >
               {getText(WEBSITE_COPY.home.primaryCta, lang)}
             </button>
@@ -954,21 +1025,21 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
 
         {/* PROJECTS (COMPLETED DEPLOYMENTS FROM WEBSITE) */}
         {activeSection === 'projects' && (
-          <div className="px-4 py-5 space-y-4">
-            <div className="space-y-1">
+          <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 lg:py-8 space-y-5">
+            <div className="space-y-1.5 max-w-3xl">
               <p className="text-xs font-semibold text-blue-600 dark:text-blue-400">
                 {getText(WEBSITE_COPY.projectsHeader.kicker, lang)}
               </p>
-              <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+              <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
                 {getText(WEBSITE_COPY.projectsHeader.title, lang)}
               </h1>
-              <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+              <p className="text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                 {getText(WEBSITE_COPY.projectsHeader.subtitle, lang)}
               </p>
             </div>
 
             {/* Interactive Impact Filter */}
-            <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-[#10141e] border border-slate-200 dark:border-white/[0.06]">
+            <div className="max-w-md grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-[#10141e] border border-slate-200 dark:border-white/[0.06]">
               {(
                 [
                   { id: 'all', en: 'Both', ar: 'الكل' },
@@ -991,7 +1062,7 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
               ))}
             </div>
 
-            <div className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6">
               {COMPLETED_PROJECTS.map((project) => (
                 <article
                   key={project.id}
@@ -1089,18 +1160,21 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
 
         {/* CONTACT US */}
         {activeSection === 'contact' && (
-          <div className="px-4 py-5 space-y-5">
-            <div className="space-y-1">
+          <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 lg:py-8 space-y-5">
+            <div className="space-y-1.5 max-w-3xl">
               <p className="text-xs font-semibold text-blue-600 dark:text-blue-400">
                 {getText(WEBSITE_COPY.contact.kicker, lang)}
               </p>
-              <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+              <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
                 {getText(WEBSITE_COPY.contact.title, lang)}
               </h1>
-              <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+              <p className="text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                 {getText(WEBSITE_COPY.contact.subtitle, lang)}
               </p>
             </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start">
+              <div className="lg:col-span-7">
 
             {submittedRef ? (
               <div className="p-5 rounded-2xl bg-white dark:bg-[#0c1018] border border-blue-500/40 space-y-3">
@@ -1290,7 +1364,9 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
               </form>
             )}
 
-            <div className="p-4 rounded-2xl bg-white dark:bg-[#0c1018] border border-slate-200 dark:border-white/[0.08] space-y-2.5 text-xs">
+              </div>
+
+              <div className="lg:col-span-5 p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0c1018] border border-slate-200 dark:border-white/[0.08] space-y-2.5 text-xs">
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                 {lang === 'en' ? 'Direct Contact' : 'التواصل المباشر'}
               </h2>
@@ -1320,25 +1396,27 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
                 {getText(WEBSITE_COPY.contact.responseSla, lang)}
               </p>
             </div>
+            </div>
           </div>
         )}
 
         {/* HELP */}
         {activeSection === 'help' && (
-          <div className="px-4 py-5 space-y-5">
-            <div className="space-y-1">
+          <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 lg:py-8 space-y-5">
+            <div className="space-y-1.5 max-w-3xl">
               <p className="text-xs font-semibold text-blue-600 dark:text-blue-400">
                 {getText(WEBSITE_COPY.help.kicker, lang)}
               </p>
-              <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+              <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
                 {getText(WEBSITE_COPY.help.title, lang)}
               </h1>
-              <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+              <p className="text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                 {getText(WEBSITE_COPY.help.subtitle, lang)}
               </p>
             </div>
 
-            <div className="rounded-2xl bg-white dark:bg-[#0c1018] border border-slate-200 dark:border-white/[0.08] divide-y divide-slate-100 dark:divide-white/[0.06]">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start">
+              <div className="lg:col-span-7 rounded-2xl bg-white dark:bg-[#0c1018] border border-slate-200 dark:border-white/[0.08] divide-y divide-slate-100 dark:divide-white/[0.06]">
               {HELP_FAQS.map((faq) => {
                 const isOpen = openFaqId === faq.id;
                 return (
@@ -1367,7 +1445,7 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
               })}
             </div>
 
-            <div className="p-4 rounded-2xl bg-white dark:bg-[#0c1018] border border-slate-200 dark:border-white/[0.08] space-y-3">
+            <div className="lg:col-span-5 p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0c1018] border border-slate-200 dark:border-white/[0.08] space-y-3">
               <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
                 <HelpCircle className="w-4 h-4 text-blue-500 shrink-0" />
                 <span>
@@ -1396,12 +1474,13 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
                 </button>
               </div>
             </div>
+            </div>
           </div>
         )}
 
         {/* ASK RASD (AI CHATBOT) */}
         {activeSection === 'ask' && (
-          <div className="flex-1 flex flex-col min-h-0">
+          <div className="w-full max-w-4xl mx-auto flex-1 flex flex-col min-h-0 lg:my-4 lg:rounded-2xl lg:border lg:border-slate-200 dark:lg:border-white/[0.08] lg:bg-white/60 dark:lg:bg-[#080b12] overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-200/70 dark:border-white/[0.06] bg-white/60 dark:bg-[#080b12] flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-semibold text-blue-600 dark:text-blue-400">
@@ -1545,15 +1624,17 @@ export const MobileAppShell: React.FC<MobileAppShellProps> = ({
 
         {/* ACCOUNT & SIGN IN */}
         {activeSection === 'account' && (
-          <AccountPanel lang={lang} onNavigate={handleSelectSection} />
+          <div className="w-full max-w-3xl mx-auto">
+            <AccountPanel lang={lang} onNavigate={handleSelectSection} />
+          </div>
         )}
       </main>
 
-      {/* Thumb-Zone Bottom Navigation Bar (hidden while typing in Ask Rasd so keyboard has full clearance) */}
+      {/* Thumb-Zone Bottom Navigation Bar (mobile/tablet only; hidden while typing in Ask Rasd) */}
       {!(chatInputFocused && activeSection === 'ask' && !embedded) && (
         <nav
           aria-label="Primary Bottom Navigation"
-          className="z-30 h-[58px] shrink-0 grid grid-cols-4 items-center bg-white/95 dark:bg-[#080a10]/95 backdrop-blur-md border-t border-slate-200/80 dark:border-white/[0.08]"
+          className="lg:hidden z-30 h-[58px] shrink-0 grid grid-cols-4 items-center bg-white/95 dark:bg-[#080a10]/95 backdrop-blur-md border-t border-slate-200/80 dark:border-white/[0.08]"
         >
           {(
             [

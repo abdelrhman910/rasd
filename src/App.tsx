@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react';
 import { Language, MobileSection, ThemeMode } from './types/spatia';
 import { MobileAppShell } from './components/MobileAppShell';
-import { DesktopShowcase } from './components/DesktopShowcase';
+import { OfflineIndicator } from './components/PWAInstallButton';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FirebaseProvider } from './contexts/FirebaseContext';
 
@@ -45,14 +45,9 @@ export default function App() {
   return (
     <ErrorBoundary>
       <FirebaseProvider>
-        <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#050608] dark:text-slate-100">
-          <div className="lg:hidden">
-            <MobileAppShell {...sharedProps} />
-          </div>
-
-          <div className="hidden lg:block">
-            <DesktopShowcase {...sharedProps} />
-          </div>
+        <div className="min-h-[100dvh] w-full bg-slate-50 text-slate-900 dark:bg-[#050608] dark:text-slate-100">
+          <MobileAppShell {...sharedProps} />
+          <OfflineIndicator lang={lang} />
         </div>
       </FirebaseProvider>
     </ErrorBoundary>
